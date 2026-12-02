@@ -11,39 +11,43 @@
 ## 1. 项目是什么
 
 - **项目名称**:`starAgent`
-- **一句话目标**:`<这个项目要解决什么问题>`
-- **使用者/受益者**:`<谁使用,为谁创造价值>`
+- **一句话目标**:构建企业 IT 服务台 Agent，以可审计、可恢复的方式完成知识问答、故障排查、权限申请、人工审批、工具执行与工单跟踪。
+- **使用者/受益者**:企业员工、直属主管、IT 服务台人员和权限管理员；当前项目使用合成组织与权限数据。
 - **核心功能**:
-  - `<功能1>`
-  - `<功能2>`
-- **输入/数据**(如有):`<数据来源、规模、是否敏感、是否进 Git>`
+  - 带来源引用和访问范围控制的 IT 知识检索。
+  - VPN、软件和测试环境等服务申请；V1 优先完成 7 天 VPN 权限全流程。
+  - 后端规则校验、人工审批、模拟权限系统授权、失败重试与到期回收。
+  - 排障失败转工单，工单解决后生成人工审核的知识草稿。
+- **输入/数据**:自编或合法使用的 IT 手册/制度，以及明确标注为合成数据的员工、部门、权限和工单；真实密钥、数据库卷、日志和模型权重不进 Git。
 
 ## 2. 技术栈
 
 | 层 | 选型 | 理由 |
 |---|---|---|
-| 语言/运行时 | Python（conda 环境 `staragent`） | 本机已配置 |
-| Web/API 框架 | `<如 Flask / FastAPI / Express / Spring Boot>` | `<为什么>` |
-| 测试 | `<如 pytest / jest / junit>` | `<为什么>` |
-| 格式/静态检查 | `<如 ruff / eslint+prettier>` | `<为什么>` |
-| 打包/运行 | `<如 Docker / 直接进程 / systemd>` | `<为什么>` |
+| 语言/运行时 | Python 3.11（conda 环境 `staragent`） | 本机已配置 |
+| Web/API 框架 | FastAPI | 异步 API、类型校验与 OpenAPI |
+| Agent 编排 | LangChain + LangGraph | 工具编排、人工中断和持久 checkpoint |
+| 业务存储 | PostgreSQL 18（star_com + 独立 star_mock_iam） | Service Desk 真相源与模拟外部系统保持数据边界 |
+| 向量检索 | Milvus 3.0.4 + BGE-M3 1024 维 | 受控语义检索 |
+| 缓存/协调 | Redis 8.10 | 可丢缓存、限流与可选任务唤醒 |
+| 原型界面 | Streamlit | 聊天、审批和工单管理 |
+| 测试 | pytest + pytest-asyncio | 单元、集成与关键 E2E |
+| 格式/静态检查 | ruff | 统一格式和静态检查 |
+| 打包/运行 | Docker Compose（依赖）+ 本地 Python 进程 | 个人开发阶段易复现 |
 | CI/CD | GitHub Actions | 通用、可视化、适合教学与团队协作 |
 
 ## 3. 目录地图
 
-```text
-<project>/
-├── standards/                 # AI 项目记忆与通用规范
-├── <源码目录>/                 # 如 app.py / src/ / backend/
-├── <测试目录>/                 # 如 test_app.py / tests/
-├── requirements.txt            # 生产运行依赖(如 Python 项目)
-├── requirements-dev.txt        # 本地/CI 检查依赖(如 Python 项目)
-├── Dockerfile                  # 如需要容器部署
-├── .github/workflows/
-│   ├── ci.yml
-│   └── cd.yml
-└── README.md
-```
+~~~text
+starAgent/
+├── backend/                   # FastAPI、领域服务、LangGraph、Worker
+├── docs/architecture/         # 项目架构与数据设计
+├── docker/                    # 本地依赖服务；数据卷和模型不进 Git
+├── standards/                 # 项目活记忆与通用规范
+├── test/                      # 当前临时脚本；实施时迁移为 tests/
+├── requirements.txt
+└── README.md                  # 待阶段 0 补充
+~~~
 
 > 新增目录前先更新本节,避免项目越做越散。
 
@@ -51,12 +55,12 @@
 
 | 类型 | 本项目标准 |
 |---|---|
-| 格式检查 | `<如 ruff format --check .>` |
-| 静态检查 | `<如 ruff check .>` |
-| 单元测试 | `<如 pytest>` |
-| 覆盖率 | `<如 >=80%;没有就写“暂无”>` |
-| 构建 | `<如 docker build 成功>` |
-| 业务/模型指标 | `<如接口成功率、模型指标、业务规则;没有就写“无”>` |
+| 格式检查 | `ruff format --check .` |
+| 静态检查 | `ruff check .` |
+| 单元测试 | `pytest` |
+| 覆盖率 | 核心业务代码 >=80% |
+| 构建 | Docker Compose 配置校验；后端可从干净环境安装并启动 |
+| 业务/模型指标 | 核心 E2E、ACL 越权回归、重复授权为 0、回答引用与无依据拒答评测 |
 
 ## 5. 不变约束
 
@@ -64,6 +68,10 @@
 - 大文件、数据集、模型产物是否进 Git,必须在本节写清楚;默认不进 Git。
 - `main` 分支受保护,日常开发必须走 feature 分支 + PR。
 - CI 红灯不合并。
+- star_com 是 Service Desk 唯一业务真相源；star_mock_iam 模拟外部系统；Redis 和 Milvus 均可重建。
+- 审批和授权必须由后端身份、规则及持久记录校验，模型不能自行批准。
+- 个人项目中的权限服务必须明确标注为“模拟企业权限系统”。
+- V1 先完成单资源、一级主管审批的 7 天 VPN 权限纵向流程，再扩展场景。
 
 ## 6. 部署/CI 占位符取值
 
@@ -73,10 +81,10 @@
 
 | 占位符 | 本项目取值 | 说明 |
 |---|---|---|
-| `<APP>` | `<应用名/镜像名/容器名>` | 如 `<app-name>` |
+| `<APP>` | `star-agent` | 后端应用名 |
 | `<DEPLOY_DIR>` | `<服务器部署目录>` | 如 `/opt/<app-name>` |
-| `<PORT>` | `<服务端口>` | 如 `8000` |
-| `<PYVER>` | `<Python/Node/Java 版本>` | 如 `3.11` |
-| `<HEALTHCHECK>` | `<健康检查地址>` | 如 `/health` |
+| `<PORT>` | `8000` | FastAPI 本地端口 |
+| `<PYVER>` | `3.11` | 当前 conda 环境 |
+| `<HEALTHCHECK>` | `/health/dependencies` | 计划的依赖健康检查 |
 | `<SSH_USER>` | `<部署用户>` | 如 `root` 或 `deploy` |
 | `<SSH_HOST>` | `<服务器公网 IP 或域名>` | 不写敏感信息以外的密钥 |

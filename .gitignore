@@ -9,3 +9,20 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# 环境变量（含密钥，严禁提交）
+.env
+*.env
+!.env.example
+
+# 日志
+logs/
+*.log
+
+# 本地模型权重
+backend/app/bge-m3/
+docker/models/
+
+# Docker 数据卷
+docker/*_data/
+/docker/bge-m3/
