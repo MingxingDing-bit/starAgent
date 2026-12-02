@@ -35,12 +35,12 @@ class VectorChunk:
 class VectorStore:
     def __init__(
         self,
-        collection_name: str = config.MILVUS_COLLECTION,
+        collection_name: str = config.MILVUS_COLLECTION,   #集合名
         host: str = config.MILVUS_HOST,
         port: int = config.MILVUS_PORT,
         database: str = config.MILVUS_DB_NAME,
         *,
-        model_path: str | Path = config.EMBEDDING_MODEL,
+        model_path: str | Path = config.EMBEDDING_MODEL,    #嵌入模型路径
     ) -> None:
         self.uri = f"http://{host}:{port}"
         self.database = database
@@ -79,6 +79,7 @@ class VectorStore:
         schema = self._schema()
         if self.client.has_collection(self.collection_name):
             existing = self.client.describe_collection(self.collection_name)
+            #返回结果是一个数据库介绍的字典
             existing_fields = {field["name"]: field["type"] for field in existing["fields"]}
             required_fields = {field.name: field.dtype for field in schema.fields}
             if existing_fields != required_fields:
@@ -104,9 +105,9 @@ class VectorStore:
             field_name="sparse_vector", index_type="SPARSE_INVERTED_INDEX", metric_type="IP"
         )
         for field in ("document_id", "department_id"):
-            indexes.add_index(field_name=field, index_type="INVERTED")
+            indexes.add_index(field_name=field, index_type="INVERTED")    #针对标量字段的倒排索引
         for field in ("doc_type", "scope_type", "is_active", "embedding_version"):
-            indexes.add_index(field_name=field, index_type="AUTOINDEX")
+            indexes.add_index(field_name=field, index_type="AUTOINDEX")   #自动选择索引
         self.client.create_collection(self.collection_name, schema=schema, index_params=indexes)
 
     def _schema(self):

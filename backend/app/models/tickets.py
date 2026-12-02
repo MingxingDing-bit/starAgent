@@ -33,7 +33,8 @@ class Ticket(Versioned, BaseModel):
 
     ticket_no: Mapped[str] = mapped_column(String(32), comment="用于查询工单的业务编号")
     source_request_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("service_requests.id", ondelete="RESTRICT"), comment="触发工单的申请，手工建单可留空"
+        ForeignKey("service_requests.id", ondelete="RESTRICT", use_alter=True),
+        comment="触发工单的申请，手工建单可留空",
     )
     requester_id: Mapped[UUID] = mapped_column(
         ForeignKey("employees.id", ondelete="RESTRICT"), comment="工单的请求员工"

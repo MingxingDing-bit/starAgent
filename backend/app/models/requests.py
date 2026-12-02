@@ -50,7 +50,8 @@ class AccessResource(BaseModel):
         server_default=text("1"), comment="结构化规则的版本，供申请快照记录"
     )
     policy_document_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("knowledge_documents.id", ondelete="RESTRICT"), comment="资源对应的制度文档版本"
+        ForeignKey("knowledge_documents.id", ondelete="RESTRICT", use_alter=True),
+        comment="资源对应的制度文档版本",
     )
     attributes: Mapped[JsonObject] = mapped_column(
         JSONB(none_as_null=True), server_default=text("'{}'::jsonb"), comment="非核心扩展属性"
@@ -72,7 +73,8 @@ class ServiceRequest(Versioned, BaseModel):
     )
     request_type: Mapped[str] = mapped_column(String(32), comment="区分访问、软件安装和故障请求")
     resource_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("access_resources.id", ondelete="RESTRICT"), comment="本次申请的资源，草稿可留空"
+        ForeignKey("access_resources.id", ondelete="RESTRICT", use_alter=True),
+        comment="本次申请的资源，草稿可留空",
     )
     status: Mapped[str] = mapped_column(
         String(32), server_default="DRAFT", comment="当前申请状态，从草稿到审批和执行结果"
@@ -92,7 +94,8 @@ class ServiceRequest(Versioned, BaseModel):
         DateTime(timezone=True), comment="申请所依据的期望结束时间，实际到期时间记在授权表"
     )
     policy_document_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("knowledge_documents.id", ondelete="RESTRICT"), comment="申请依据的主要制度文档版本"
+        ForeignKey("knowledge_documents.id", ondelete="RESTRICT", use_alter=True),
+        comment="申请依据的主要制度文档版本",
     )
     policy_snapshot: Mapped[JsonObject | None] = mapped_column(
         JSONB(none_as_null=True), comment="提交时的规则版本和引用分块，供事后追溯"
